@@ -12,7 +12,6 @@ var CSV_CONFIG = {
     DEFAULT_DELIMITER: ";",
     LOG_FOLDER: "listen"
 };
-var MISC;
 
 function CSV() {
     this.callback = function () { };
@@ -29,13 +28,23 @@ function CSV() {
     this.delimiter = CSV_CONFIG.DEFAULT_DELIMITER;
     this.startLine = 0;
     this.endLine = 0;
+    // true when the file was opened by openViaGUI and must not be reopened by name
+    this.preOpened = false;
+    this.headerConsumed = false;
 }
 
 
 
 CSV.prototype =
 {
+    // Lets the user pick the file; the file stays open as the input file, so its name is not needed.
+    openViaGUI: function (title, initialPath, filter, filterName) {
+        this.preOpened = this.csv.openViaGUI(title, initialPath || '', '', filter || '*.csv', filterName || 'CSV-Dateien');
+        this.headerConsumed = false;
+        return this.preOpened;
+    },
     __openCsv: function () {
+        if (this.preOpened) return;
         if (this.csvFilename === this.isOpen) {
             //messageBox("Die Datei " + this.csvFilename + " ist bereits geöffnet.");
             this.csv.close();
@@ -70,7 +79,9 @@ CSV.prototype =
     getHeader:
         function () {
             this.__openCsv();
-            this.header = this.csvToArray(this.csv.readLine());
+            // a UTF-8 BOM (also misread as ANSI) would stick to the first column name
+            this.header = this.csvToArray(this.csv.readLine().replace(/^(\uFEFF|\u00EF\u00BB\u00BF)/, ''));
+            this.headerConsumed = this.preOpened;
             return this.header;
         },
     // Converts a raw CSV line string into a keyed object using this.keys.
@@ -87,8 +98,7 @@ CSV.prototype =
         var idn, cbsMessage;
         activeWindow.setVariable("P3GPP", "");
         //alert("\\zoe " + this.searchindex + " " + this.line[this.id_key]);
-        //activeWindow.command("\\zoe " + this.searchindex + " " + this.line[this.id_key], false);
-        MISC.wait("\\ZOE " + this.searchindex + " " + this.line[this.id_key], false);
+        activeWindow.command("\\zoe " + this.searchindex + " " + this.line[this.id_key], false);
         idn = activeWindow.getVariable("P3GPP");
         //alert("Lookup result: " + idn);
         cbsMessage = this.__getMessages();
@@ -109,13 +119,13 @@ CSV.prototype =
         delete this.line;
     },
     api: function () {
-        if (this.csvFilename === false) return;
+        if (this.csvFilename === false && !this.preOpened) return;
         this.__openCsv();
         var aLine;
         var theStart = parseInt(this.startLine);
         var theEnd = parseInt(this.endLine);
         //alert("CSV-Datei " + this.csvFilename + " wird verarbeitet. Startzeile: " + theStart + ", Endzeile: " + (theEnd > 0 ? theEnd : "EOF") + ".");
-        var row = 0;
+        var row = this.headerConsumed ? 1 : 0;
 
         while (!this.csv.isEOF()) {
             aLine = this.csv.readLine();
@@ -131,11 +141,11 @@ CSV.prototype =
     },
     // Returns the whole CSV file as an array of line-objects
     getAllLines: function () {
-        if (this.csvFilename === false) return [];
+        if (this.csvFilename === false && !this.preOpened) return [];
         this.__openCsv();
         var result = [];
         var aLine;
-        var row = 0;
+        var row = this.headerConsumed ? 1 : 0;
         var theStart = parseInt(this.startLine);
         var theEnd = parseInt(this.endLine);
 

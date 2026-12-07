@@ -279,8 +279,9 @@ WinIBWPlugins.push({
     requires: [{ id: 'logger' }],
     isReady: function () {
         return typeof CSV !== 'undefined' && CSV !== null &&
-            typeof CSV.getHeader === 'function' &&
-            typeof CSV.setProperties === 'function' &&
-            typeof CSV.api === 'function';
+            typeof CSV.prototype.getHeader === 'function' &&
+            typeof CSV.prototype.setProperties === 'function' &&
+            typeof CSV.prototype.api === 'function';
     }
 });
+

@@ -279,7 +279,6 @@ WinIBWPlugins.push({
     requires: [{ id: 'logger' }],
     isReady: function () {
         return typeof CSV !== 'undefined' && CSV !== null &&
-            typeof CSV.readLine === 'function' &&
             typeof CSV.getHeader === 'function' &&
             typeof CSV.setProperties === 'function' &&
             typeof CSV.api === 'function';

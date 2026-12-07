@@ -271,3 +271,17 @@ CSV.prototype =
             return arrData.length ? arrData[0] : [];
         }
 }; // end of class
+
+var WinIBWPlugins = typeof WinIBWPlugins === 'undefined' ? [] : WinIBWPlugins;
+
+WinIBWPlugins.push({
+    id: 'csv',
+    requires: [{ id: 'logger' }],
+    isReady: function () {
+        return typeof csv !== 'undefined' && csv !== null &&
+            typeof csv.readLine === 'function' &&
+            typeof csv.getHeader === 'function' &&
+            typeof csv.setProperties === 'function' &&
+            typeof csv.api === 'function';
+    }
+});
